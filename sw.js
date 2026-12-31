@@ -15,14 +15,17 @@ const SHELL_URLS = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all(SHELL_URLS.map(async url => {
-      try {
-        const response = await fetch(url, { cache: 'reload' });
-        if (response.ok) await cache.put(url, response);
-      } catch (_) {
-        // Keep installing if a non-essential shell resource is unavailable.
-      }
-    }));
+    const appResponse = await fetch(INDEX_URL, { cache: 'reload' });
+    if (!appResponse.ok) throw new Error('WorkBook app shell could not be cached');
+    await cache.put(INDEX_URL, appResponse);
+
+    const manifestUrl = SHELL_URLS[1];
+    try {
+      const manifestResponse = await fetch(manifestUrl, { cache: 'reload' });
+      if (manifestResponse.ok) await cache.put(manifestUrl, manifestResponse);
+    } catch (_) {
+      // The app shell is essential; the manifest is optional for offline use.
+    }
     await self.skipWaiting();
   })());
 });
