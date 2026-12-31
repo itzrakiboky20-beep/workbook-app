@@ -216,10 +216,11 @@ async function recoverStorage(){
  try{localStorage.setItem('__wb_probe','1');if(localStorage.getItem('__wb_probe')!=='1')throw 0;localStorage.removeItem('__wb_probe')}catch(e){showStoreWarn('⚠️ Local Storage কাজ করছে না। IndexedDB পরীক্ষা করা হচ্ছে; নিরাপদ ব্যাকআপ রাখুন।')}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(updateStoreStatus).catch(function(){});
  var localSnapshot=null,localRaw=null,idbRaw=null,idbSnapshot=null;
- try{localRaw=localStorage.getItem(DBKEY);if(!localRaw)localRaw=localStorage.getItem(COREKEY);if(localRaw)localSnapshot=JSON.parse(localRaw);else localSnapshot=JSON.parse(JSON.stringify(db))}catch(e){localSnapshot=null}
+ try{localRaw=localStorage.getItem(DBKEY);if(localRaw){try{localSnapshot=JSON.parse(localRaw)}catch(e){localSnapshot=null}}if(!localSnapshot){localRaw=localStorage.getItem(COREKEY);if(localRaw){try{localSnapshot=JSON.parse(localRaw)}catch(e){localSnapshot=null}}}if(!localSnapshot)localSnapshot=JSON.parse(JSON.stringify(db))}catch(e){localSnapshot=null}
  idbRaw=await idbLoad();
  try{if(idbRaw)idbSnapshot=JSON.parse(idbRaw)}catch(e){idbSnapshot=null}
  var localValid=validDbSnapshot(localSnapshot),idbValid=validDbSnapshot(idbSnapshot);
+ if(!localValid&&!idbValid){try{if(localStorage.getItem(OLDKEY)){migrateOld();localSnapshot=JSON.parse(JSON.stringify(db));localValid=validDbSnapshot(localSnapshot)}}catch(e){}}
  if(!localValid&&!idbValid){window._idbReady=true;showStoreWarn('⚠️ সংরক্ষিত ডেটা স্বয়ংক্রিয়ভাবে যাচাই করা যায়নি। কোনো ডেটা প্রতিস্থাপন করা হয়নি। ব্যাকআপ ফাইল থাকলে সেটি আলাদা করে পরীক্ষা করুন।');updateStoreStatus();return}
  if(localValid&&idbValid&&JSON.stringify(localSnapshot)!==JSON.stringify(idbSnapshot)){
   var saved=await idbSaveRecovery([{reason:'before-storage-merge-local',db:localSnapshot},{reason:'before-storage-merge-indexeddb',db:idbSnapshot}]);
